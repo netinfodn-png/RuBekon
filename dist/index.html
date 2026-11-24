@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ru.Bekon — управление хозяйством</title>
+<style>
+:root{font-family:system-ui;color:#192c23;background:#f6f7f1}*{box-sizing:border-box}body{margin:0}header{background:#15392b;color:#fff;padding:18px max(5vw,18px);display:flex;align-items:center;justify-content:space-between;gap:12px}header strong{font-size:21px}header span{color:#e1edc9;font-size:14px}main{max-width:1160px;padding:24px max(3vw,16px) 55px;margin:auto}.hero{background:#e7ebd4;border-radius:22px;padding:34px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:320px;height:220px;right:-30px;top:-15px;background:repeating-linear-gradient(130deg,transparent 0 13px,#748755 14px 22px);transform:skewX(-12deg);opacity:.24;pointer-events:none}.hero>*{position:relative;z-index:1}.hero h1{font-size:clamp(29px,5vw,51px);margin:8px 0;letter-spacing:-.045em}.hero p{margin:4px 0;color:#394b36}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.metric,.panel{background:#fff;border:1px solid #dce3d6;border-radius:16px}.metric{padding:15px 18px}.metric strong{display:block;font-size:24px}.metric span{font-size:14px;color:#4f6255}.panel{padding:20px}.bar,nav,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.bar{justify-content:space-between;margin:0 0 16px}button,input,select{font:inherit;border-radius:9px;padding:9px 12px;border:1px solid #b9c8bb;background:#fff;color:inherit}button{cursor:pointer}button:hover{background:#e9f0e3}.primary,button[aria-pressed=true]{background:#21583e;color:#fff;border-color:#21583e}.primary:hover,button[aria-pressed=true]:hover{background:#15392b}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:13px 9px;border-bottom:1px solid #e4e8df}th{font-size:13px;color:#4f6255}td button{font-size:14px;padding:5px 8px}dialog{border:1px solid #aabcac;border-radius:16px;width:min(430px,calc(100% - 32px));color:inherit}dialog::backdrop{background:#10241db0}form{display:grid;gap:12px}form h2{margin:0}label{display:grid;gap:4px;font-size:14px}#message{color:#394b36;min-height:1.5em;margin:9px 0 0}@media(max-width:550px){.hero{padding:22px}.metric{padding:10px}.metric span{font-size:12px}.panel{padding:12px}}
+</style></head><body>
+<header><strong>Ru.Bekon</strong><span>Демонстрационные данные</span></header>
+<main><section class="hero"><p>Рабочий кабинет</p><h1>Управление хозяйством</h1><p>Поля и полевые работы</p></section>
+<section class="metrics" aria-label="Сводка"><div class="metric"><strong id="fieldCount"></strong><span>Полей</span></div><div class="metric"><strong id="area"></strong><span>Площадь, га</span></div><div class="metric"><strong id="pending"></strong><span>Работ в плане</span></div></section>
+<section class="panel"><div class="bar"><nav aria-label="Разделы"><button id="fields" aria-pressed="true">Поля</button><button id="jobs" aria-pressed="false">Полевые работы</button></nav><div class="actions"><input id="filter" type="search" aria-label="Поиск по разделу" placeholder="Поиск по полям"><button id="add" class="primary">Добавить поле</button></div></div><div class="scroll"><table id="table"></table></div><p id="message" role="status"></p></section></main>
+<dialog id="editor"><form id="form"><h2 id="formTitle"></h2><div id="inputs"></div><div class="actions"><button type="button" id="cancel">Отмена</button><button class="primary">Сохранить</button></div></form></dialog>
+<script>
+const seed={fields:[{id:"f1",name:"Северное",crop:"Озимая пшеница",area:124.5},{id:"f2",name:"Западное",crop:"Подсолнечник",area:87.2},{id:"f3",name:"Южное",crop:"Кукуруза",area:103.8}],jobs:[{id:"j1",field:"f1",name:"Осмотр посевов",date:"2026-11-25",done:false},{id:"j2",field:"f2",name:"Проверка состояния поля",date:"2026-11-23",done:true}]};
+const $=id=>document.getElementById(id);
+const number=new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2});
+const key="rubekon-farm-demo-v1";
+let db=structuredClone(seed), tab="fields";
+try{const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved?.fields)&&Array.isArray(saved?.jobs))db=saved;}catch{}
+function save(message){
+  try{localStorage.setItem(key,JSON.stringify(db));$("message").textContent=message;}
+  catch{$("message").textContent=message+" Хранилище браузера недоступно, изменения сохранятся до закрытия страницы.";}
+  render();
+}
+function action(label,callback){
+  const button=document.createElement("button");
+  button.textContent=label;button.onclick=callback;return button;
+}
+function render(){
+  const fieldsMode=tab==="fields";
+  $("fields").setAttribute("aria-pressed",fieldsMode);$("jobs").setAttribute("aria-pressed",!fieldsMode);
+  $("fieldCount").textContent=db.fields.length;
+  $("area").textContent=number.format(db.fields.reduce((sum,field)=>sum+field.area,0));
+  $("pending").textContent=db.jobs.filter(job=>!job.done).length;
+  $("add").textContent=fieldsMode?"Добавить поле":"Добавить работу";
+  $("filter").placeholder=fieldsMode?"Поиск по полям":"Поиск по работам";
+  const table=$("table");table.replaceChildren();
+  const head=table.createTHead().insertRow();
+  const titles=fieldsMode?["Поле","Культура","Площадь, га","Действие"]:["Работа","Поле","Дата","Статус","Действие"];
+  titles.forEach(title=>{const th=document.createElement("th");th.scope="col";th.textContent=title;head.append(th);});
+  const body=table.createTBody();
+  const query=$("filter").value.trim().toLocaleLowerCase("ru");
+  for(const item of db[tab]){
+    const field=db.fields.find(candidate=>candidate.id===item.field);
+    const values=fieldsMode?[item.name,item.crop,number.format(item.area)]:[item.name,field?.name??"—",item.date.split("-").reverse().join("."),item.done?"Выполнена":"В плане"];
+    if(!values.join(" ").toLocaleLowerCase("ru").includes(query))continue;
+    const row=body.insertRow();
+    values.forEach(value=>{row.insertCell().textContent=value;});
+    const cell=row.insertCell();cell.className="actions";
+    cell.append(action("Изменить",()=>edit(item)));
+    if(!fieldsMode)cell.append(action(item.done?"Вернуть в план":"Отметить выполненной",()=>{item.done=!item.done;save("Статус работы обновлён.");}));
+  }
+  if(!body.rows.length){const cell=body.insertRow().insertCell();cell.colSpan=titles.length;cell.textContent=query?"Совпадений нет":"Записей пока нет";}
+}
+function addInput(label,name,type,value){
+  const wrapper=document.createElement("label");wrapper.textContent=label;wrapper.style.marginBottom="9px";
+  const input=document.createElement(type==="select"?"select":"input");input.name=name;input.required=true;
+  if(type==="select"){
+    for(const field of db.fields){const option=document.createElement("option");option.value=field.id;option.textContent=field.name;input.append(option);}
+    input.value=value||db.fields[0]?.id||"";
+  }else{
+    input.type=type;input.value=value??"";
+    if(type==="number"){input.min="0.01";input.step="0.01";input.max="1000000";}
+    if(type==="text"){input.maxLength=100;input.pattern=".*\\S.*";}
+  }
+  wrapper.append(input);$("inputs").append(wrapper);
+}
+function edit(item){
+  const fieldsMode=tab==="fields";
+  $("formTitle").textContent=fieldsMode?(item?"Изменить поле":"Новое поле"):(item?"Изменить работу":"Новая работа");
+  $("inputs").replaceChildren();
+  addInput(fieldsMode?"Название поля":"Название работы","name","text",item?.name);
+  if(fieldsMode){addInput("Культура","crop","text",item?.crop);addInput("Площадь, га","area","number",item?.area);}
+  else{addInput("Поле","field","select",item?.field);addInput("Дата","date","date",item?.date);}
+  $("form").onsubmit=event=>{
+    event.preventDefault();
+    const data=new FormData(event.currentTarget);
+    const record={id:item?.id??crypto.randomUUID(),name:data.get("name").trim()};
+    if(fieldsMode){record.crop=data.get("crop").trim();record.area=Number(data.get("area"));}
+    else{record.field=data.get("field");record.date=data.get("date");record.done=item?.done??false;}
+    if(item)Object.assign(item,record);else db[tab].push(record);
+    $("editor").close();$("filter").value="";save("Запись сохранена.");
+  };
+  $("editor").showModal();
+}
+for(const section of ["fields","jobs"])$(section).onclick=()=>{tab=section;$("filter").value="";$("message").textContent="";render();};
+$("filter").oninput=render;$("add").onclick=()=>edit();$("cancel").onclick=()=>$("editor").close();render();
+</script></body></html>
