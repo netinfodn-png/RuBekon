@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f9fa">
+<title>Ru.Bekon • Дизельная электростанция в 3D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="35" height="38" viewBox="0 0 36 38" aria-hidden="true"><path fill="#103f40" d="M1 10 18 0 35 10 35 28 18 38 1 28Z"/><path d="M9 22V12l9-5 9 5v8l-9 5-4-2v-5l7-4" fill="none" stroke="#fff" stroke-width="2.55" stroke-linejoin="round"/><path d="m19 25 6 4" stroke="#f4b250" stroke-width="3.1"/></svg><strong>Ru.Bekon</strong><span>Энергетика</span></div>
+ <div class="seg" id="variants" aria-label="Вариант станции"><button data-v="b" aria-pressed="true"><b>100 кВт</b> <span>ЯМЗ-238</span></button><button data-v="s" aria-pressed="false"><b>30 кВт</b> <span>Д-243</span></button></div>
+ <div class="actions"><button id="save" class="iconBtn" title="Сохранить ракурс в PNG" aria-label="Сохранить ракурс в PNG" data-i="save"></button><button id="info" class="iconBtn" aria-label="О модели и расчётах" title="О модели и расчётах" data-i="info"></button></div>
+</header>
+<main>
+<section id="scene" aria-label="Интерактивная модель">
+ <div id="view"><canvas id="model" tabindex="0" aria-label="Поворачивайте модель пальцем или мышью. Стрелки меняют ракурс, плюс и минус меняют масштаб."></canvas><img hidden id="fallback" alt="Вид дизельной станции"><svg id="leaders"></svg><div id="pins"></div><div id="hint"></div></div>
+ <div class="intro"><div class="micro" id="label">Модель 3D</div><h1>Дизельная электростанция</h1><p id="subtitle"></p></div>
+ <div class="topTools tools">
+   <button id="labels" data-i="tag" title="Подписи узлов" aria-label="Подписи узлов" aria-pressed="true"></button>
+   <button id="tune" data-i="tune" title="Параметры вида" aria-label="Параметры вида" aria-expanded="false"></button>
+   <button id="full" data-i="full" title="Развернуть модель" aria-label="Развернуть модель"></button>
+ </div>
+ <div id="settings" hidden>
+   <strong>Параметры вида</strong>
+   <label>Автовращение<input type="checkbox" id="spin"></label>
+   <label>Чёткость<select id="quality"><option value="1">Обычная</option><option value="1.6" selected>Высокая</option><option value="2">Максимальная</option></select></label>
+   <label>Свет <input type="range" min="35" max="170" value="100" id="light"></label>
+   <label>Тени<input type="checkbox" checked id="shadows"></label><label>Сетка<input type="checkbox" checked id="grid"></label>
+   <label>Тёмный фон<input type="checkbox" id="night"></label>
+   <label>Ракурс<select id="angle"><option value="default">Объёмный</option><option value="front">Сбоку</option><option value="top">Сверху</option><option value="back">Сзади</option><option value="left">С торца</option></select></label>
+   <button id="resetSettings" class="subButton">Сбросить настройки</button>
+ </div>
+ <div class="zoom tools"><button id="plus" data-i="plus" title="Приблизить" aria-label="Приблизить"></button><button id="minus" data-i="minus" title="Отдалить" aria-label="Отдалить"></button><button id="fit" data-i="fit" title="Вписать модель" aria-label="Вписать модель"></button></div>
+ <div class="baseControls">
+  <div class="sliders" id="explodeBar" hidden><label for="explode">Разнос узлов</label><input id="explode" type="range" min="0" max="100" value="82"><output id="ep">82%</output></div>
+  <div class="sliders" id="doorBar" hidden><label for="door">Дверь шкафа</label><input id="door" type="range" min="0" max="100" value="100"><output id="dp">100%</output></div>
+  <nav id="modes" aria-label="Режим просмотра"><button data-mode="main" aria-pressed="true"><i data-i="cube"></i>Общий вид</button><button data-mode="expl"><i data-i="layers"></i>Разборка</button><button data-mode="cut"><i data-i="cut"></i>Разрез</button><button data-mode="cab"><i data-i="panel"></i>Шкаф АВР</button></nav>
+  <div id="guide">Тяните для вращения · Колесо или два пальца меняют масштаб</div>
+ </div>
+ <div id="loading">Загрузка модели…</div>
+</section>
+<aside id="side">
+ <div id="panel" aria-live="polite"></div>
+ <div class="finder"><div><h2>Каталог узлов</h2><span id="counter"></span></div><div class="search"><i data-i="search"></i><input id="q" type="search" placeholder="Поиск по названию" aria-label="Поиск узла"></div></div>
+ <div id="catalog"></div>
+ <div class="foot"><i data-i="info"></i><button id="foothelp">Эскиз для обсуждения. Размеры условные.</button></div>
+</aside>
+</main>
+<dialog id="about">
+ <form method="dialog"><button class="iconBtn" aria-label="Закрыть" data-i="close"></button></form>
+ <div class="micro">Ru.Bekon  /  Энергетика</div><h2>Как читать модель</h2>
+ <p>Выберите станцию вверху. Нажмите на деталь или найдите её в каталоге. Цветом выделяется весь узел. Однотипный крепёж и мелкие детали объединены с ним. Кнопка «Отдельно» показывает даже те узлы, которые скрыты за корпусом. Кнопка «Общий вид» возвращает всю установку.</p>
+ <p>В режиме «Разборка» ползунок разводит узлы в пространстве. Это способ осмотра, порядок реальной сборки по нему определить нельзя. В разрезе альтернатора снят корпус и условно вырезан сектор статора.</p>
+ <h3>Два расчётных сценария</h3>
+ <table><thead><tr><th>Дизель</th><th>Цель, кВт</th><th>кВА</th><th>Ток, А</th></tr></thead><tbody><tr><td>ЯМЗ-238, V8</td><td>100</td><td>125</td><td>180,4</td></tr><tr><td>Д-243, 4 в ряд</td><td>30</td><td>37,5</td><td>54,1</td></tr></tbody></table>
+ <p>При симметричной трёхфазной синусоидальной нагрузке приняты 400 В между фазами и cos φ = 0,8. Полная мощность S = P / cos φ. Линейный ток I = 1000 × S / (√3 × 400), где S в кВА. Пусковые токи исключены из расчёта.</p>
+ <p>Для четырёхполюсного синхронного генератора 50 Гц соответствуют 1 500 об/мин. Регулятор AVR поддерживает напряжение. Устройство АВР переключает питание нагрузки между сетью и генератором.</p>
+ <h3>Что осталось подтвердить</h3>
+ <p>Здесь показана условная компоновка с одноопорным альтернатором. Габариты, расположение и число вспомогательных деталей упрощены. Мощность на валу, потери, точную модификацию двигателя и генератора, сопряжение и характеристики защиты проверяют по паспортам, обмерам и испытаниям. Этот эскиз не подходит для изготовления и подключения оборудования.</p>
+ <h3>Технические материалы</h3>
+ <p class="refs"><a href="https://www.stamford-avk.com/sites/stamfordavk/files/AGNs/AGN-232_B-Generating-Set-Assembly-Coupling-Arrangements.pdf" target="_blank" rel="noopener noreferrer">STAMFORD • Сопряжение двигателя с генератором</a><a href="https://yrmp.ru/wp-content/uploads/2019/12/katalog_yamz-238nd3_yamz-238nd4_yamz-238nd5.pdf#page=4" target="_blank" rel="noopener noreferrer">ЯМЗ • Компоновка семейства 238НД</a><a href="https://mmz.nt-rt.ru/images/manuals/D-243.pdf#page=13" target="_blank" rel="noopener noreferrer">ММЗ • Двигатели Д-243</a><a href="https://www.electrical-installation.org/enwiki/Installed_apparent_power_%28kVA%29" target="_blank" rel="noopener noreferrer">Schneider Electric • Полная мощность и ток</a></p>
+</dialog><div role="status" id="toast" hidden></div>
+<noscript>Для просмотра модели откройте файл в браузере с включённым JavaScript.</noscript>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/addons.js"></script>
+<script src="previews.js"></script>
+<script src="parts.js"></script>
+<script src="engine.js"></script>
+<script src="alternator.js"></script>
+<script src="cabinet.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script></body></html>
